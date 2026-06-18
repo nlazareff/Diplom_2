@@ -13,11 +13,8 @@ class TestCreateUser:
         body = generate_random_user_data()
         response = UserMethods.create_user(body)
         
-        if response.status_code == 200:
-            access_token = response.json().get("accessToken")
-
-            if access_token:
-                cleanup_user.append(access_token)
+        access_token = response.json().get("accessToken")
+        cleanup_user.append(access_token)
 
         assert response.status_code == 200, f"Expected status code 200, but got {response.status_code}"
         assert response.json()["success"] is True, f"Expected 'success': true, but got {response.json()['success']}"
