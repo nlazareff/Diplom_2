@@ -8,12 +8,12 @@ class TestLoginUser:
 
     @allure.title('Проверка успешной авторизации существующего пользователя')
     @allure.description('Тест на успешный вход под существующим пользователем. Проверяет код ответа и тела ответа')
-    def test_login_user_success(self, user):
-        user_data, *_ = user
+    def test_login_user_success(self, user_create):
+        user_data, *_ = user_create
         response_second = UserMethods.login_user(user_data)
 
         assert response_second.status_code == 200, f'Expected status code 200, but got {response_second.status_code}'
-        assert response_second.json()["success"] == True, (
+        assert response_second.json()["success"] is True, (
             f'Expected "success": true, but got {response_second.json()["success"]}'
         )
 
@@ -27,8 +27,8 @@ class TestLoginUser:
         {'password': 'wrong_password_687568'},
         {'email': 'wrong_user567@mail.com', 'password': 'wrong_password_687568'}
         ], ids=['wrong_email', 'wrong_password', 'wrong_email_and_password'])
-    def test_login_user_with_wrong_email_and_password_error(self, user, incorrect_data):
-        user_data, *_ = user
+    def test_login_user_with_wrong_email_and_password_error(self, user_create, incorrect_data):
+        user_data, *_ = user_create
         user_data.update(incorrect_data)
         response = UserMethods.login_user(user_data)
 
