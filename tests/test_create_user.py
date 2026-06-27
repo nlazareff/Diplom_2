@@ -9,12 +9,12 @@ class TestCreateUser:
 
     @allure.title('Проверка успешного создания пользователя')
     @allure.description('Тест на успешное создание уникального пользователя. Проверяет код ответа и тело ответа')
-    def test_create_user_success(self, cleanup_user):
+    def test_create_user_success(self, user_cleanup):
         body = generate_random_user_data()
         response = UserMethods.create_user(body)
         
         access_token = response.json().get("accessToken")
-        cleanup_user.append(access_token)
+        user_cleanup.append(access_token)
 
         assert response.status_code == 200, f"Expected status code 200, but got {response.status_code}"
         assert response.json()["success"] is True, f"Expected 'success': true, but got {response.json()['success']}"
