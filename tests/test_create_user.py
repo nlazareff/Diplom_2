@@ -2,50 +2,90 @@ import allure
 import pytest
 
 from api_methods.user_methods import UserMethods
+from data import ExpectedErrors
 from helpers import generate_random_user_data
 
 
 class TestCreateUser:
 
-    @allure.title('Проверка успешного создания пользователя')
-    @allure.description('Тест на успешное создание уникального пользователя. Проверяет код ответа и тело ответа')
+    @allure.title('Успешное создание уникального пользователя')
+    @allure.description(
+        'API корректно создает уникального пользователя: '
+        'возвращает статус 200 OK, success=true, accessToken и refreshToken'
+    )
     def test_create_user_success(self, user_cleanup):
         body = generate_random_user_data()
+
         response = UserMethods.create_user(body)
+        assert response.status_code == 200, f"Expected status code 200, but got: {response.status_code}"
         
-        access_token = response.json().get("accessToken")
+        response_body = response.json()
+
+        success = response_body.get("success")
+        assert success is True, f"Expected 'success': true, but got: {success!r}"
+
+        access_token = response_body.get("accessToken")
+        assert access_token, f"Expected non-empty 'accessToken' in response body, but got: {access_token!r}"
+
+        refresh_token = response_body.get("refreshToken")
+        assert refresh_token, f"Expected non-empty 'refreshToken' in response body, but got: {refresh_token!r}"
+
         user_cleanup.append(access_token)
 
-        assert response.status_code == 200, f"Expected status code 200, but got {response.status_code}"
-        assert response.json()["success"] is True, f"Expected 'success': true, but got {response.json()['success']}"
-        
-    @allure.title('Проверка ошибки при создании пользователя с существующим логином')
+    @allure.title('Ошибка при создании уже зарегистрированного пользователя')
     @allure.description(
-        'Тест проверяет, что при создании пользователя с существующим логином, '
-        'система выдает ошибку 403 "User already exists"'
+        'При создании уже зарегистрированного пользователя '
+        'API возвращает статус 403 Forbidden, success=false и сообщение об ошибке'
     )
-    def test_create_user_with_existing_login_error(self, user_create):
+    def test_create_existing_user_error(self, user_create):
         user_data, *_ = user_create
-        response_second = UserMethods.create_user(user_data)
-        
-        assert response_second.status_code == 403, f"Expected status code 403, but got {response_second.status_code}"
-        assert response_second.json()["message"] == "User already exists", (
-            f'Expected "User already exists", but got "{response_second.json()["message"]}"'
-        )
 
-    @allure.title('Проверка ошибки при создании пользователя с незаполненными обязательными полями')
+        duplicate_response = UserMethods.create_user(user_data)
+        assert duplicate_response.status_code == 403, f"Expected status code 403, but got: {duplicate_response.status_code}"
+        
+        response_body = duplicate_response.json()
+
+        success = response_body.get("success")
+        assert success is False, f"Expected 'success': false, but got: {success!r}"
+
+        message = response_body.get("message")
+        expected_message = ExpectedErrors.CREATE_USER_EXISTS_ERROR
+
+        assert message == expected_message, f"Expected '{expected_message}', but got: '{message}'"
+
+
+    @allure.title('Ошибка при создании пользователя без обязательного поля')
     @allure.description(
-        'Тест на ошибку регистрации пользователя без заполнения обязательных полей. '
-        'Проверяет код ответа и тело ответа'
+        'При отсутствии обязательного поля (email, password, name) или передаче пустого значения '
+        'API возвращает статус 403 Forbidden, success=false и сообщение об ошибке'
     )
-    @pytest.mark.parametrize('empty_field', ['email', 'password', 'name'])
-    def test_create_user_with_empty_required_fields_error(self, empty_field):
+    @pytest.mark.parametrize(
+        'field',
+        ['email', 'password', 'name'],
+        ids=['email', 'password', 'name']
+    )
+    @pytest.mark.parametrize(
+        'invalid_value',
+        [None, ''],
+        ids=['no_key', 'empty_string']
+    )
+    def test_create_user_invalid_required_field_error(self, field, invalid_value):
         body = generate_random_user_data()
         
-        body[empty_field] = ''
-        response = UserMethods.create_user(body)
+        if invalid_value is None:
+            body.pop(field, None)
+        else:
+            body[field] = invalid_value
 
+        response = UserMethods.create_user(body)
         assert response.status_code == 403, f"Expected status code 403, but got {response.status_code}"
-        assert response.json()["message"] == "Email, password and name are required fields", (
-            f'Expected "Email, password and name are required fields", but got "{response.json()["message"]}"'
-        )
+        
+        response_body = response.json()
+
+        success = response_body.get("success")
+        assert success is False, f"Expected 'success': false, but got: {success!r}"
+
+        message = response_body.get("message")
+        expected_message = ExpectedErrors.CREATE_USER_REQUIRED_FIELDS_ERROR
+
+        assert message == expected_message, f"Expected '{expected_message}', but got: '{message}'"
