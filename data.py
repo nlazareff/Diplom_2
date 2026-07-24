@@ -25,3 +25,11 @@ class TestDataIngredients:
                                "61c0c5a71d1f82001bdaaa6da",     # 25 символов         
                                "61c0c5a71d1f82001bdaaa6d" * 5,  # Длинный хэш 
                                "61с0с5а71d1f82001bdааа6d"]      # Верный хеш, но с русскими буквами
+
+class ExpectedErrors:
+        
+    CREATE_USER_EXISTS_ERROR = "User already exists"  # Ошибка при создании пользователя с уже существующим логином
+    CREATE_USER_REQUIRED_FIELDS_ERROR = "Email, password and name are required fields"  # Ошибка при создании пользователя без обязательных полей
+    LOGIN_USER_INVALID_CREDENTIALS_ERROR = 'email or password are incorrect'  # Ошибка при авторизации пользователя с неверным логином и/или паролем
+    CREATE_ORDER_WITHOUT_AUTH_ERROR = "Unauthorized"  # Ошибка при попытке создания заказа без авторизации
+    CREATE_ORDER_WITHOUT_INGREDIENTS_ERROR = "Ingredient ids must be provided"  # Ошибка при попытке создания заказа без ингредиентов

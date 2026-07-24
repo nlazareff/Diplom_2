@@ -11,7 +11,10 @@ def user_cleanup():
     yield access_tokens
 
     for access_token in access_tokens:
-        UserMethods.delete_user(access_token)
+        try:
+            UserMethods.delete_user(access_token)
+        except Exception as e:
+            print(f'User cleanup failed: {e}')
 
 @pytest.fixture(scope="function")
 def user_create(user_cleanup):
